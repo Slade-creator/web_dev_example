@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback Collector</title>
+    <style>
+        body { font-family: sans-serif; margin: 2rem; }
+        .feedback-item { border-bottom: 1px solid #ccc; padding: 10px 0; }
+        #feedbackList { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div>
+        <h1>Feedback Collector</h1>
+
+        <form id="feedbackForm">
+            <label for="name">Enter Name: </label><br>
+            <input type="text" id="name" required><br><br>
+            
+            <label for="msg">Enter Message: </label><br>
+            <input type="text" id="msg" required><br><br>
+            
+            <button type="submit">Submit Feedback</button>
+        </form>
+
+        <hr>
+        <h2>All Feedback</h2>
+        <div id="feedbackList">Loading feedback...</div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:8000/api';
+        const form = document.getElementById('feedbackForm');
+        const feedbackList = document.getElementById('feedbackList');
+
+        // --- GET: Fetch and display feedback ---
+        async function fetchFeedbacks() {
+            try {
+                
+                const response = await fetch(`${API_URL}/`); 
+                const data = await response.json();
+                
+                feedbackList.innerHTML = ''; // Clear the list
+                
+                if (data.length === 0) {
+                    feedbackList.innerHTML = '<p>No feedback yet.</p>';
+                    return;
+                }
+
+                data.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'feedback-item';
+                    div.innerHTML = `<strong>${item.name}</strong>: ${item.message}`;
+                    feedbackList.appendChild(div);
+                });
+            } catch (error) {
+                feedbackList.innerHTML = '<p style="color:red">Error loading feedback.</p>';
+                console.error('Fetch error:', error);
+            }
+        }
+
+        // --- POST: Submit new feedback ---
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const feedbackData = {
+                name: document.getElementById('name').value,
+                message: document.getElementById('msg').value
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(feedbackData)
+                });
+
+                if (response.ok) {
+                    form.reset();
+                    fetchFeedbacks(); // Refresh the list automatically
+                } else {
+                    alert('Failed to save feedback');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        });
+
+        // Load feedback when page opens
+        fetchFeedbacks();
+    </script>
+</body>
+</html>
